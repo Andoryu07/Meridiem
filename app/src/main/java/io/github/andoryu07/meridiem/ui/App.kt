@@ -153,7 +153,12 @@ fun MeridiemRoot(vm: MainViewModel, launch: Launch?, onLaunchHandled: () -> Unit
                     val finished = all.orEmpty().count { it.task.done && it.task.completedAtLocal()?.toLocalDate() == today }
                     // Only finishing something that was due can clear the day.
                     val wasDue = item.task.day?.let { it <= today.toEpochDay() } ?: false
-                    stage.complete(item.task, finished, from, { vm.complete(item.task.id) }, { wasDue && vm.isTodayClear() })
+                    stage.complete(
+                        item.task, finished, from,
+                        commit = { vm.complete(item.task.id) },
+                        isClear = { wasDue && vm.isTodayClear() },
+                        listed = { vm.awaitListed(item.task) },
+                    )
                 },
                 reopen = { vm.reopen(it.task.id) },
                 tomorrow = { vm.toTomorrow(it.task.id) },
@@ -185,7 +190,10 @@ fun MeridiemRoot(vm: MainViewModel, launch: Launch?, onLaunchHandled: () -> Unit
             }
 
             Column(Modifier.align(Alignment.BottomCenter)) {
-                NoticePill(notice, { vm.notice.value = null }, vm::undo)
+                NoticePill(notice, { vm.notice.value = null }) {
+                    stage.release(it.before.task.id)
+                    vm.undo(it)
+                }
                 BottomBar(tab, stage, TimeBand.of(now.hour * 60 + now.minute), {
                     if (tab == it) {
                         listPage = null

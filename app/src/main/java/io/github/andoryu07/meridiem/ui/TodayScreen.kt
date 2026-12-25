@@ -79,7 +79,7 @@ class RowActions(
 fun ActionRow(item: TaskItem, now: LocalDateTime, actions: RowActions, modifier: Modifier = Modifier, featured: Boolean = false, showDay: Boolean = false) {
     TaskRow(
         item, now, actions.is24, actions.listLabel(item.task.listId),
-        completing = actions.stage.isCompleting(item.task.id),
+        completing = !item.task.done && actions.stage.isCompleting(item.task.id),
         onOpen = { actions.open(item) },
         onCheck = { from -> if (item.task.done) actions.reopen(item) else actions.complete(item, from) },
         onTomorrow = if (item.task.done) null else ({ actions.tomorrow(item) }),

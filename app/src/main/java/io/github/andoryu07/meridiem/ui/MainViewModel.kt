@@ -17,9 +17,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.time.LocalDate
 import java.time.LocalDateTime
 
@@ -42,6 +44,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             val next = token.before.task.takeIf { it.repeat != null }?.let { repo.item(it.id)?.task?.date }
             val text = next?.let { "Done. Next: ${io.github.andoryu07.meridiem.core.TimeText.day(it, LocalDate.now())}" } ?: "Done"
             notice.value = Notice(text, token)
+        }
+    }
+
+    /** Waits until the list no longer has [task] open on its old day. */
+    suspend fun awaitListed(task: Task) {
+        withTimeoutOrNull(2000) {
+            items.first { all -> all.orEmpty().none { it.task.id == task.id && !it.task.done && it.task.day == task.day } }
         }
     }
 

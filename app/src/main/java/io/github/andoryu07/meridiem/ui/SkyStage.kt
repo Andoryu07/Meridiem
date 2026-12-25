@@ -64,6 +64,11 @@ class SkyStage(private val scope: CoroutineScope, private val feedback: Feedback
 
     fun isCompleting(id: Long) = id in completing
 
+    /** Undo puts the task back at once, even while its star is still flying. */
+    fun release(id: Long) {
+        completing.remove(id)
+    }
+
     /** For animations that should outlive the row or screen that started them. */
     fun launch(block: suspend CoroutineScope.() -> Unit) = scope.launch(block = block)
 
@@ -73,6 +78,8 @@ class SkyStage(private val scope: CoroutineScope, private val feedback: Feedback
         from: () -> Offset,
         commit: suspend () -> UndoToken?,
         isClear: suspend () -> Boolean,
+        /** Returns once the list on screen shows the change. */
+        listed: suspend () -> Unit,
     ) {
         if (task.id in completing) return
         completing[task.id] = Unit
@@ -82,12 +89,15 @@ class SkyStage(private val scope: CoroutineScope, private val feedback: Feedback
             feedback.confirm(finishedToday)
             pause(CHECK_MS * 0.82f)
             val start = from()
-            val token = try {
-                commit()
+            // The row stays finished until the list has caught up. Otherwise it would flash back to open.
+            try {
+                val finished = commit()?.finished ?: return@launch
+                val shown = launch { listed() }
+                fly(finished, start)
+                shown.join()
             } finally {
                 completing.remove(task.id)
             }
-            fly(token?.finished ?: return@launch, start)
             if (isClear()) {
                 feedback.allClear()
                 meteors.snapTo(0f)
