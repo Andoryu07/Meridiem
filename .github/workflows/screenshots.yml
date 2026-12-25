@@ -29,7 +29,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq imagemagick >/dev/null
-          for name in 01-today 02-finished 03-editor 05-calendar 08-sky 11-today-dark 14-notification 16-widgets; do
+          for name in 01-today 02-finished 03-editor 05-calendar 08-sky 11-today-dark 14-notification 16-widgets 18-widget-finished; do
             convert "pictures/shots/$name.png" -resize 540x -strip "docs/$name.png"
           done
           convert -delay 6 pictures/frames/*.png -resize 400x -layers optimize docs/finish.gif
