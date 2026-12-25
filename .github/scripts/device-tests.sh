@@ -30,6 +30,7 @@ timeout 420 adb shell am instrument -w -e class "$APP.$CLASS" $APP.test/androidx
 grep -q '^OK (' $OUT/tests.txt || fail=1
 adb pull /data/local/tmp/shots/. $OUT/shots
 adb shell "run-as $APP tar c -C files frames 2>/dev/null" | tar x -C $OUT 2>/dev/null || echo "No animation frames"
+adb shell "run-as $APP tar c -C files shots 2>/dev/null" | tar x -C $OUT 2>/dev/null || true
 adb logcat -d > $OUT/logcat.txt
 if grep -E "ANR in $APP|Process: $APP," $OUT/logcat.txt; then echo "::error::Meridiem crashed or froze during $CLASS"; fail=1; fi
 if [ $fail -ne 0 ]; then

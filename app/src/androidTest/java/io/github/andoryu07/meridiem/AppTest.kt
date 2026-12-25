@@ -1,9 +1,11 @@
 package io.github.andoryu07.meridiem
 
 import android.content.Intent
+import android.graphics.Bitmap
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
@@ -14,10 +16,11 @@ import io.github.andoryu07.meridiem.data.Task
 import io.github.andoryu07.meridiem.data.TaskItem
 import io.github.andoryu07.meridiem.data.TaskList
 import io.github.andoryu07.meridiem.data.ThemeMode
-import kotlinx.coroutines.runBlocking
-import org.junit.Before
+import java.io.File
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlinx.coroutines.runBlocking
+import org.junit.Before
 
 /** Drives the installed app the way a person would. The test script sets the device clock to 15:10. */
 abstract class AppTest {
@@ -32,12 +35,31 @@ abstract class AppTest {
         device.executeShellCommand("screencap -p /data/local/tmp/shots/$name.png")
     }
 
+    /** Keeps a picture that is already in memory. The test script collects it with the others. */
+    protected fun save(picture: Bitmap, name: String) {
+        val folder = File(context.filesDir, "shots").apply { mkdirs() }
+        File(folder, "$name.png").outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 90, it) }
+    }
+
     protected fun find(by: BySelector, ms: Long = 8000): UiObject2 =
         device.wait(Until.findObject(by), ms) ?: run {
             shot("fail-${javaClass.simpleName}-${System.currentTimeMillis() % 100_000}")
             val focus = device.executeShellCommand("dumpsys window").lines().filter { "mCurrentFocus" in it || "mDreamingLockscreen" in it || "isKeyguardShowing" in it }
             throw AssertionError("not on screen: $by. Front app: ${device.currentPackageName}. ${focus.joinToString { it.trim() }}")
         }
+
+    /** Taps something, looking it up again if the screen was replaced under it. */
+    protected fun tap(by: BySelector, ms: Long = 8000) {
+        repeat(4) {
+            try {
+                find(by, ms).click()
+                return
+            } catch (stale: StaleObjectException) {
+                Thread.sleep(300)
+            }
+        }
+        find(by, ms).click()
+    }
 
     protected fun tasks() = runBlocking { app.repo.all().map { it.task } }
     protected fun task(title: String) = tasks().firstOrNull { it.title == title }
