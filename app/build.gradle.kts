@@ -34,7 +34,11 @@ val keystore = System.getenv("MERIDIEM_KEYSTORE")?.let(::file)?.takeIf { it.exis
 
 android {
     namespace = "io.github.andoryu07.meridiem"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId = "io.github.andoryu07.meridiem"
