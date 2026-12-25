@@ -80,12 +80,12 @@ class SkyStage(private val scope: CoroutineScope, private val feedback: Feedback
             feedback.confirm(finishedToday)
             pause(CHECK_MS * 0.82f)
             val start = from()
-            val finished = try {
-                commit()?.finished
+            val token = try {
+                commit()
             } finally {
                 completing.remove(task.id)
-            } ?: return@launch
-            fly(finished, start)
+            }
+            fly(token?.finished ?: return@launch, start)
             if (isClear()) {
                 feedback.allClear()
                 meteors.snapTo(0f)

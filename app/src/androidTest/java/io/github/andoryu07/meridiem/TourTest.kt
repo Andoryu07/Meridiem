@@ -69,7 +69,7 @@ class TourTest {
         find(By.desc("New task"))
     }
 
-    @Before fun seed() = runBlocking {
+    @Before fun seed() = runBlocking<Unit> {
         var id = 0L
         fun open(title: String, day: LocalDate?, minute: Int?, list: Long? = null, starred: Boolean = false, repeat: Repeat? = null, notes: String = "", reminders: String = "", steps: List<Step> = emptyList()): TaskItem {
             id++
