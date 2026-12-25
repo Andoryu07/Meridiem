@@ -6,6 +6,8 @@ CLASS=$1
 OUT=report
 mkdir -p $OUT/shots
 fail=0
+# A dead emulator must not hang the job.
+adb() { timeout 60 adb "$@"; }
 
 adb root; adb wait-for-device; sleep 2
 adb shell settings put global auto_time 0
@@ -15,16 +17,17 @@ adb shell svc power stayon true
 adb shell mkdir -p /data/local/tmp/shots
 adb shell chmod 777 /data/local/tmp/shots
 adb shell input keyevent 82
+adb exec-out screencap -p > $OUT/shots/00-before.png
 adb logcat -c
 
 adb install -r -g debug/debug/app-debug.apk || exit 1
 adb install -r -g debug/androidTest/debug/app-debug-androidTest.apk || exit 1
-adb shell am instrument -w -e class "$APP.$CLASS" $APP.test/androidx.test.runner.AndroidJUnitRunner | tee $OUT/tests.txt
+timeout 420 adb shell am instrument -w -e class "$APP.$CLASS" $APP.test/androidx.test.runner.AndroidJUnitRunner | tee $OUT/tests.txt
 grep -q '^OK (' $OUT/tests.txt || fail=1
 adb pull /data/local/tmp/shots/. $OUT/shots
 adb shell "run-as $APP tar c -C files frames 2>/dev/null" | tar x -C $OUT 2>/dev/null || echo "No animation frames"
 adb logcat -d > $OUT/logcat.txt
 if [ $fail -ne 0 ]; then
-  echo "::error::$(grep -E '^[0-9]+\) |Error|Exception|timed out|not on screen|at io.github|FAILURES|Tests run' $OUT/tests.txt | head -n 50 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+  echo "::error::$(grep -E '^[0-9]+\) |Error|Exception|timed out|not on screen|at io.github|FAILURES|Tests run' $OUT/tests.txt | awk '!s[$0]++' | head -n 40 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
 fi
 exit $fail
