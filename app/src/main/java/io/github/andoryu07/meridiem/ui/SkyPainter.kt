@@ -204,9 +204,11 @@ class SkyPainter {
         }
     }
 
-    fun star(canvas: Canvas, x: Float, y: Float, radius: Float, band: TimeBand, alpha: Float = 1f) {
+    /** [light] is how far the star is bleached. Against the sky it glows; over a pale screen it needs its full color. */
+    fun star(canvas: Canvas, x: Float, y: Float, radius: Float, band: TimeBand, alpha: Float = 1f, light: Float = 1f) {
         if (radius <= 0.1f) return
-        val color = SkyColors.mix(band.colors.top, argb(0xFFFFFFFF), 0.45f)
+        val full = SkyColors.mix(band.colors.top, band.colors.bottom, 0.6f)
+        val color = SkyColors.mix(full, SkyColors.mix(band.colors.top, argb(0xFFFFFFFF), 0.45f), light)
         val clear = color and 0x00FFFFFF
         fill.shader = RadialGradient(
             x, y, radius * 1.9f, intArrayOf(SkyColors.mix(clear, color, 0.55f), clear), null, Shader.TileMode.CLAMP,

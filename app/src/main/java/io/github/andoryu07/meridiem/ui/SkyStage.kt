@@ -41,6 +41,8 @@ class Flight(
     val task: Task,
     val from: Offset,
     val to: Offset,
+    /** Whether it ends in the sky rather than on the Sky tab. */
+    val toSky: Boolean,
     val progress: Animatable<Float, AnimationVector1D> = Animatable(0f),
 )
 
@@ -102,7 +104,7 @@ class SkyStage(private val scope: CoroutineScope, private val feedback: Feedback
             val p = SkyGeometry.star(task, RectF(it.left, it.top, it.right, it.bottom))
             Offset(p.x, p.y)
         } ?: skyTab
-        val flight = Flight(task, start, target)
+        val flight = Flight(task, start, target, toSky = sky != null)
         flights += flight
         try {
             flight.progress.animateTo(1f, tween(FLIGHT_MS, easing = CubicBezierEasing(0.45f, 0f, 0.3f, 1f)))
@@ -150,7 +152,8 @@ fun SkyOverlay(stage: SkyStage, modifier: Modifier = Modifier) {
             drawIntoCanvas {
                 it.nativeCanvas.save()
                 it.nativeCanvas.rotate(t * 180f, here.x, here.y)
-                painter.star(it.nativeCanvas, here.x, here.y, size, flight.task.band)
+                val light = if (flight.toSky) ((t - 0.5f) / 0.35f).coerceIn(0f, 1f) else 0f
+                painter.star(it.nativeCanvas, here.x, here.y, size, flight.task.band, light = light)
                 it.nativeCanvas.restore()
             }
         }
