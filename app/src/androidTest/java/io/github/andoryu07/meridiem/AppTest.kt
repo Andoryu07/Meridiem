@@ -33,7 +33,11 @@ abstract class AppTest {
     }
 
     protected fun find(by: BySelector, ms: Long = 8000): UiObject2 =
-        device.wait(Until.findObject(by), ms) ?: throw AssertionError("not on screen: $by")
+        device.wait(Until.findObject(by), ms) ?: run {
+            shot("fail-${javaClass.simpleName}-${System.currentTimeMillis() % 100_000}")
+            val focus = device.executeShellCommand("dumpsys window").lines().filter { "mCurrentFocus" in it || "mDreamingLockscreen" in it || "isKeyguardShowing" in it }
+            throw AssertionError("not on screen: $by. Front app: ${device.currentPackageName}. ${focus.joinToString { it.trim() }}")
+        }
 
     protected fun tasks() = runBlocking { app.repo.all().map { it.task } }
     protected fun task(title: String) = tasks().firstOrNull { it.title == title }
@@ -47,6 +51,8 @@ abstract class AppTest {
     }
 
     protected fun launch() {
+        device.wakeUp()
+        device.executeShellCommand("wm dismiss-keyguard")
         context.startActivity(
             Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
         )

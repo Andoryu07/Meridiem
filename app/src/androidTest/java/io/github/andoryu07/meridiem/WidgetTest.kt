@@ -24,7 +24,10 @@ class WidgetTest : AppTest() {
         for (widget in listOf(TodayWidgetReceiver::class.java, NextWidgetReceiver::class.java, SkyWidgetReceiver::class.java)) {
             instrumentation.runOnMainSync { manager.requestPinAppWidget(ComponentName(context, widget), null, null) }
             val add = find(By.text(java.util.regex.Pattern.compile("(?i)add( to home screen| automatically)?")), 15_000)
-            if (widget == TodayWidgetReceiver::class.java) shot("15-widget-pin")
+            if (widget == TodayWidgetReceiver::class.java) {
+                Thread.sleep(1500)
+                shot("15-widget-pin")
+            }
             add.click()
             waitFor("${widget.simpleName} pinned") { manager.getAppWidgetIds(ComponentName(context, widget)).isNotEmpty() }
             Thread.sleep(1500)
