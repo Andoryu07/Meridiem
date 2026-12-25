@@ -61,8 +61,10 @@ class FinishAnimationTest {
         ),
     )
 
-    @Test fun finishedTaskBecomesAStar() {
-        lateinit var stage: SkyStage
+    private var clears = false
+    private lateinit var stage: SkyStage
+
+    private fun show() {
         rule.mainClock.autoAdvance = false
         rule.setContent {
             MeridiemTheme(ThemeMode.LIGHT) {
@@ -77,7 +79,7 @@ class FinishAnimationTest {
                                 val finished = item.task.copy(done = true, completedAt = stamp(15, 10))
                                 items = items.map { if (it.task.id == finished.id) it.copy(task = finished) else it }
                                 UndoToken(item, finished = finished)
-                            }, { false })
+                            }, { clears })
                         },
                         reopen = {}, tomorrow = {},
                     )
@@ -89,6 +91,23 @@ class FinishAnimationTest {
             }
         }
         rule.mainClock.advanceTimeBy(500)
+    }
+
+    @Test fun clearingTheDayBringsMeteors() {
+        clears = true
+        show()
+        rule.onNodeWithContentDescription("Complete Send the project outline").performClick()
+        var seen = 0
+        repeat(80) {
+            rule.mainClock.advanceTimeBy(64)
+            if (stage.meteors.value > 0f) seen++
+        }
+        assertTrue("only $seen frames of meteors", seen > 30)
+        assertEquals("the meteors never ended", 0f, stage.meteors.value)
+    }
+
+    @Test fun finishedTaskBecomesAStar() {
+        show()
         val folder = File(InstrumentationRegistry.getInstrumentation().targetContext.filesDir, "frames").apply {
             deleteRecursively()
             mkdirs()
