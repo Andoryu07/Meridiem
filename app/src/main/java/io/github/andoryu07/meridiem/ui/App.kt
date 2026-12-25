@@ -151,7 +151,9 @@ fun MeridiemRoot(vm: MainViewModel, launch: Launch?, onLaunchHandled: () -> Unit
                 complete = { item, from ->
                     val today = LocalDate.now()
                     val finished = all.orEmpty().count { it.task.done && it.task.completedAtLocal()?.toLocalDate() == today }
-                    stage.complete(item.task, finished, from, { vm.complete(item.task.id) }, vm::isTodayClear)
+                    // Only finishing something that was due can clear the day.
+                    val wasDue = item.task.day?.let { it <= today.toEpochDay() } ?: false
+                    stage.complete(item.task, finished, from, { vm.complete(item.task.id) }, { wasDue && vm.isTodayClear() })
                 },
                 reopen = { vm.reopen(it.task.id) },
                 tomorrow = { vm.toTomorrow(it.task.id) },
