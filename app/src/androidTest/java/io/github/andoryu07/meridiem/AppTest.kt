@@ -43,15 +43,21 @@ abstract class AppTest {
     }
 
     protected fun find(by: BySelector, ms: Long = 8000): UiObject2 =
-        device.wait(Until.findObject(by), ms / 2) ?: run {
-            // The test's own copy of the screen can fall behind on a slow emulator. Read it afresh.
-            if (Build.VERSION.SDK_INT >= 34) instrumentation.uiAutomation.clearCache()
-            device.wait(Until.findObject(by), ms / 2)
-        } ?: run {
+        look(by, ms) ?: run {
             shot("fail-${javaClass.simpleName}-${System.currentTimeMillis() % 100_000}")
             val focus = device.executeShellCommand("dumpsys window").lines().filter { "mCurrentFocus" in it || "mDreamingLockscreen" in it || "isKeyguardShowing" in it }
             throw AssertionError("not on screen: $by. Front app: ${device.currentPackageName}. ${focus.joinToString { it.trim() }}")
         }
+
+    /** The test's own copy of the screen can fall behind on a slow emulator, so it's read afresh every second. */
+    private fun look(by: BySelector, ms: Long): UiObject2? {
+        val end = System.currentTimeMillis() + ms
+        while (System.currentTimeMillis() < end) {
+            device.wait(Until.findObject(by), 1000)?.let { return it }
+            if (Build.VERSION.SDK_INT >= 34) instrumentation.uiAutomation.clearCache()
+        }
+        return null
+    }
 
     /** Taps something, looking it up again if the screen was replaced under it. */
     protected fun tap(by: BySelector, ms: Long = 8000) {
