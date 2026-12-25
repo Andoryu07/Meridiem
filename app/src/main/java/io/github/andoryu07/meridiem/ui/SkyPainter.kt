@@ -198,9 +198,9 @@ class SkyPainter {
             line.alpha = (120 * shown * alpha).toInt()
             canvas.drawLine(from.x, from.y, from.x + (to.x - from.x) * shown, from.y + (to.y - from.y) * shown, line)
         }
-        placed.forEachIndexed { i, (star, at) ->
+        placed.forEachIndexed { i, (item, at) ->
             val pulse = 1f + 0.1f * sin(2 * PI.toFloat() * (twinkle + i * 0.23f))
-            star(canvas, at.x, at.y, (if (star.task.starred) 11f else 8.5f) * dp * star.appear * pulse, star.task.band, alpha)
+            star(canvas, at.x, at.y, (if (item.task.starred) 11f else 8.5f) * dp * item.appear * pulse, item.task.band, alpha)
         }
     }
 

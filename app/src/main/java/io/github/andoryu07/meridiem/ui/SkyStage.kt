@@ -62,6 +62,9 @@ class SkyStage(private val scope: CoroutineScope, private val feedback: Feedback
 
     fun isCompleting(id: Long) = id in completing
 
+    /** For animations that should outlive the row or screen that started them. */
+    fun launch(block: suspend CoroutineScope.() -> Unit) = scope.launch(block = block)
+
     fun complete(
         task: Task,
         finishedToday: Int,
