@@ -30,16 +30,24 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import io.github.andoryu07.meridiem.core.TimeBand
 import kotlinx.coroutines.delay
 import java.time.LocalDateTime
 
-/** The current time, refreshed on every minute boundary. */
+/** The current time, refreshed on every minute boundary and whenever the app comes back to the front. */
 @Composable
-fun rememberNow(): State<LocalDateTime> = produceState(LocalDateTime.now()) {
-    while (true) {
-        value = LocalDateTime.now()
-        delay(60_000L - System.currentTimeMillis() % 60_000L + 20)
+fun rememberNow(): State<LocalDateTime> {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    return produceState(LocalDateTime.now(), lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                value = LocalDateTime.now()
+                delay(60_000L - System.currentTimeMillis() % 60_000L + 20)
+            }
+        }
     }
 }
 
