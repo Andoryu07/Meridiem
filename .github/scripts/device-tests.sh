@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Runs one test class on the emulator and collects its pictures. The clock is set to 15:10 first.
+# Runs test classes on the emulator and collects their pictures. The clock is set to 15:10 first.
 set -uo pipefail
 APP=io.github.andoryu07.meridiem
-CLASS=$1
+CLASS=$*
+CLASSES=$(printf "$APP.%s," "$@")
 OUT=report
 mkdir -p $OUT/shots
 fail=0
@@ -26,7 +27,7 @@ adb logcat -c
 
 adb install -r -g debug/debug/app-debug.apk || exit 1
 adb install -r -g debug/androidTest/debug/app-debug-androidTest.apk || exit 1
-timeout 420 adb shell am instrument -w -e class "$APP.$CLASS" $APP.test/androidx.test.runner.AndroidJUnitRunner | tee $OUT/tests.txt
+timeout 420 adb shell am instrument -w -e class "${CLASSES%,}" $APP.test/androidx.test.runner.AndroidJUnitRunner | tee $OUT/tests.txt
 grep -q '^OK (' $OUT/tests.txt || fail=1
 adb pull /data/local/tmp/shots/. $OUT/shots
 adb shell "run-as $APP tar c -C files frames 2>/dev/null" | tar x -C $OUT 2>/dev/null || echo "No animation frames"
