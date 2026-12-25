@@ -9,11 +9,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -31,7 +35,11 @@ import io.github.andoryu07.meridiem.ui.RowActions
 import io.github.andoryu07.meridiem.ui.SkyOverlay
 import io.github.andoryu07.meridiem.ui.SkyStage
 import io.github.andoryu07.meridiem.ui.TodayScreen
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -62,6 +70,7 @@ class FinishAnimationTest {
     )
 
     private var clears = false
+    private var listDelay = 0L
     private lateinit var stage: SkyStage
 
     private fun show() {
@@ -77,9 +86,12 @@ class FinishAnimationTest {
                         complete = { item, from ->
                             stage.complete(item.task, 3, from, {
                                 val finished = item.task.copy(done = true, completedAt = stamp(15, 10))
-                                items = items.map { if (it.task.id == finished.id) it.copy(task = finished) else it }
+                                scope.launch {
+                                    delay(listDelay)
+                                    items = items.map { if (it.task.id == finished.id) it.copy(task = finished) else it }
+                                }
                                 UndoToken(item, finished = finished)
-                            }, { clears })
+                            }, { clears }, { snapshotFlow { items }.first { all -> all.any { it.task.id == item.task.id && it.task.done } } })
                         },
                         reopen = {}, tomorrow = {},
                     )
@@ -96,7 +108,7 @@ class FinishAnimationTest {
     @Test fun clearingTheDayBringsMeteors() {
         clears = true
         show()
-        rule.onNodeWithContentDescription("Complete Send the project outline").performClick()
+        rule.onNodeWithContentDescription(OUTLINE).performClick()
         var seen = 0
         repeat(80) {
             rule.mainClock.advanceTimeBy(64)
@@ -106,13 +118,34 @@ class FinishAnimationTest {
         assertEquals("the meteors never ended", 0f, stage.meteors.value)
     }
 
+    @Test fun staysFinishedWhenTheListIsSlow() = staysFinished(300)
+    @Test fun staysFinishedWhenTheListIsSlowerThanTheStar() = staysFinished(1000)
+
+    private fun staysFinished(delay: Long) {
+        listDelay = delay
+        show()
+        rule.onNodeWithContentDescription(OUTLINE).performClick()
+        var watched = 0
+        repeat(140) { frame ->
+            rule.mainClock.advanceTimeByFrame()
+            val row = rule.onAllNodesWithContentDescription(OUTLINE).fetchSemanticsNodes().firstOrNull()
+            if (frame > 1 && row != null) {
+                watched++
+                assertEquals("flashed back to open in frame $frame", ToggleableState.On, row.config[SemanticsProperties.ToggleableState])
+            }
+        }
+        assertTrue("only watched $watched frames", watched * 16 > SkyStage.CHECK_MS + delay - 100)
+        assertEquals(4, items.count { it.task.done })
+        assertFalse("still finishing", stage.isCompleting(4))
+    }
+
     @Test fun finishedTaskBecomesAStar() {
         show()
         val folder = File(InstrumentationRegistry.getInstrumentation().targetContext.filesDir, "frames").apply {
             deleteRecursively()
             mkdirs()
         }
-        rule.onNodeWithContentDescription("Complete Send the project outline").performClick()
+        rule.onNodeWithContentDescription(OUTLINE).performClick()
         var flew = false
         for (frame in 0 until 24) {
             rule.mainClock.advanceTimeBy(64)
@@ -123,5 +156,9 @@ class FinishAnimationTest {
         assertTrue("the star never took off", flew)
         assertTrue("the star never landed", stage.flights.isEmpty())
         assertEquals(4, items.count { it.task.done })
+    }
+
+    private companion object {
+        const val OUTLINE = "Complete Send the project outline"
     }
 }
