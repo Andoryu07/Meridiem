@@ -6,6 +6,7 @@ import android.os.Build
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.Configurator
 import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
@@ -30,6 +31,12 @@ abstract class AppTest {
     protected val context = instrumentation.targetContext
     protected val app get() = context.meridiem
     protected val today = LocalDate.now()
+    private var looks = 0
+
+    init {
+        // The sky on Today never stops moving. By default every look at the screen waits up to 10 s for it to.
+        Configurator.getInstance().waitForIdleTimeout = 500
+    }
 
     protected fun shot(name: String) {
         Thread.sleep(700)
@@ -46,13 +53,15 @@ abstract class AppTest {
         look(by, ms) ?: run {
             shot("fail-${javaClass.simpleName}-${System.currentTimeMillis() % 100_000}")
             val focus = device.executeShellCommand("dumpsys window").lines().filter { "mCurrentFocus" in it || "mDreamingLockscreen" in it || "isKeyguardShowing" in it }
-            throw AssertionError("not on screen: $by. Front app: ${device.currentPackageName}. ${focus.joinToString { it.trim() }}")
+            throw AssertionError("not on screen after $looks looks: $by. Front app: ${device.currentPackageName}. ${focus.joinToString { it.trim() }}")
         }
 
     /** The test's own copy of the screen can fall behind on a slow emulator, so it's read afresh every second. */
     private fun look(by: BySelector, ms: Long): UiObject2? {
         val end = System.currentTimeMillis() + ms
+        looks = 0
         while (System.currentTimeMillis() < end) {
+            looks++
             device.wait(Until.findObject(by), 1000)?.let { return it }
             if (Build.VERSION.SDK_INT >= 34) instrumentation.uiAutomation.clearCache()
         }
