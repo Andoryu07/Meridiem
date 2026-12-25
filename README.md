@@ -4,6 +4,10 @@ A task tracker for Android where time has a color. Every task sits on a tile of 
 
 **[Download the latest APK](https://github.com/Andoryu07/Meridiem/releases/latest)** (Android 8.0 or newer)
 
+| Finishing a task | Today | Adding a task |
+| :---: | :---: | :---: |
+| <img src="docs/finish.gif" width="250" alt="A finished task folds into a star and flies into the sky"> | <img src="docs/01-today.png" width="250" alt="Today, with tasks colored by the hour they are due"> | <img src="docs/03-editor.png" width="250" alt="The editor reading the date, time, repeat and list from typed text"> |
+
 ## What it does
 
 **Shows when, at a glance.** Dawn is coral, midday blue, golden hour amber, dusk magenta, night indigo. Each part of the day also has its own glyph, so color is never the only cue. Overdue tasks are grouped above a line marking the present, and the next task up is drawn larger.
@@ -20,7 +24,15 @@ A task tracker for Android where time has a color. Every task sits on a tile of 
 - **Next up**: the next task on the sky of its hour
 - **Sky**: the sun's position, what's ahead and the stars so far
 
+| Today and Next up widgets | Sky widget | Notification |
+| :---: | :---: | :---: |
+| <img src="docs/18-widget-finished.png" width="250" alt="The Today and Next up widgets, with a task being finished"> | <img src="docs/16-widgets.png" width="250" alt="The Sky widget on a home screen"> | <img src="docs/14-notification.png" width="250" alt="A reminder with Done, Snooze and Tomorrow"> |
+
 Also: repeating tasks, steps, notes, lists, search, a month calendar, a two-week star chart, streaks, undo for everything, light and dark themes, and backup to a JSON file.
+
+| Calendar | Star chart | Dark theme |
+| :---: | :---: | :---: |
+| <img src="docs/05-calendar.png" width="250" alt="Month calendar with a dot for each task in the color of its hour"> | <img src="docs/08-sky.png" width="250" alt="Two weeks of finished tasks as constellations"> | <img src="docs/11-today-dark.png" width="250" alt="Today in the dark theme"> |
 
 Meridiem works offline. It has no account, ads, tracking or paid tier, and it doesn't ask for internet access.
 
