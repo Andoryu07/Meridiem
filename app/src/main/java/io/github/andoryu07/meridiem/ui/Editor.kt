@@ -267,7 +267,7 @@ fun EditorSheet(
                     ) { draft.starred = !draft.starred }
                 }
 
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.bleed(20.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     val weekend = today.with(TemporalAdjusters.nextOrSame(DayOfWeek.SATURDAY))
                     val monday = today.with(TemporalAdjusters.next(DayOfWeek.MONDAY))
                     val quick = listOf("Today" to today, "Tomorrow" to today.plusDays(1), "Saturday" to weekend, "Next Monday" to monday)

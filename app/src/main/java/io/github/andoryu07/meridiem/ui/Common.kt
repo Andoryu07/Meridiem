@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -82,6 +83,13 @@ fun Pill(text: String, selected: Boolean = false, @DrawableRes icon: Int? = null
         if (icon != null) Glyph(icon, null, 18.dp, content)
         Text(text, style = MaterialTheme.typography.labelLarge, color = content, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
+}
+
+/** Lets a scrolling row run to the screen edge from inside a padded column. */
+fun Modifier.bleed(side: Dp) = layout { measurable, constraints ->
+    val extra = side.roundToPx()
+    val placeable = measurable.measure(constraints.copy(maxWidth = constraints.maxWidth + extra * 2))
+    layout(placeable.width - extra * 2, placeable.height) { placeable.place(-extra, 0) }
 }
 
 /** Heading of a group of tasks, with the glyph and color of its part of the day. */
