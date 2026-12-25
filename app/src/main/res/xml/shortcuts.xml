@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="new_task"
+        android:enabled="true"
+        android:icon="@drawable/shortcut_add"
+        android:shortcutLongLabel="@string/shortcut_new_long"
+        android:shortcutShortLabel="@string/shortcut_new">
+        <intent
+            android:action="io.github.andoryu07.meridiem.NEW_TASK"
+            android:targetClass="io.github.andoryu07.meridiem.MainActivity"
+            android:targetPackage="io.github.andoryu07.meridiem" />
+    </shortcut>
+</shortcuts>

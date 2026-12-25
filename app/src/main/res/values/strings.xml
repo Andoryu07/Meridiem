@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Meridiem</string>
+    <string name="shortcut_new">New task</string>
+    <string name="shortcut_new_long">Add a new task</string>
+    <string name="widget_today">Today</string>
+    <string name="widget_today_desc">Today\'s tasks, colored by the hour they\'re due. Tap a circle to complete one.</string>
+    <string name="widget_next">Next up</string>
+    <string name="widget_next_desc">The next task waiting for you, on the sky of its hour.</string>
+    <string name="widget_sky">Sky</string>
+    <string name="widget_sky_desc">Your day as a sky: the sun\'s position, what\'s ahead, and a star for each finished task.</string>
+</resources>
