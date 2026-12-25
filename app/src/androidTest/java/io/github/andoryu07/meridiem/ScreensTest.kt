@@ -57,18 +57,10 @@ class ScreensTest : AppTest() {
         shot("04-edit")
     }
 
-    @Test fun finishAndUndo() {
+    @Test fun finishATask() {
         launch()
-        repeat(3) { round ->
-            tap(By.desc("Complete Send the project outline"))
-            waitFor("task finished, round $round") { task("Send the project outline")!!.done }
-            // Undo is only offered for five seconds, so nothing slow may come before it.
-            tap(By.text("Undo"))
-            waitFor("undo, round $round") { !task("Send the project outline")!!.done }
-        }
-
         tap(By.desc("Complete Send the project outline"))
-        waitFor("finished again") { task("Send the project outline")!!.done }
+        waitFor("finished") { task("Send the project outline")!!.done }
         shot("02-finished")
         assertTrue(runBlocking { app.repo.all() }.isNotEmpty())
     }

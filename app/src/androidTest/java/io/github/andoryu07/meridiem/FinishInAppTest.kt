@@ -2,10 +2,14 @@ package io.github.andoryu07.meridiem
 
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ActivityScenario
@@ -17,9 +21,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Finishes the last task of the day in the real app, with the animation clock in the test's hands. */
+/** Finishes tasks in the real app, with the animation clock in the test's hands so that a slow emulator can't miss anything. */
 @RunWith(AndroidJUnit4::class)
-class ClearDayTest : AppTest() {
+class FinishInAppTest : AppTest() {
     @get:Rule val rule = createEmptyComposeRule()
 
     @Test fun lastTaskBringsMeteors() {
@@ -32,6 +36,29 @@ class ClearDayTest : AppTest() {
             ActivityScenario.launch(MainActivity::class.java).use { finishLast(round) }
         }
     }
+
+    @Test fun undoPutsTheTaskBack() {
+        rule.mainClock.autoAdvance = false
+        ActivityScenario.launch(MainActivity::class.java).use {
+            step("the task never appeared") { boxes().isNotEmpty() }
+            rule.mainClock.advanceTimeBy(1000)
+            // Undo while the star is flying, after it has landed, and once more in flight.
+            for (wait in listOf(400L, 2000L, 400L)) {
+                rule.onNodeWithContentDescription("Complete $OUTLINE").performClick()
+                step("undo after $wait ms: never finished", 16, 50) { task(OUTLINE)!!.done }
+                step("undo after $wait ms: not offered", 16, 50) { rule.onAllNodesWithText("Undo").fetchSemanticsNodes().isNotEmpty() }
+                rule.mainClock.advanceTimeBy(wait)
+                rule.onNodeWithText("Undo").performClick()
+                step("undo after $wait ms: still finished", 16, 50) { !task(OUTLINE)!!.done }
+                step("undo after $wait ms: the row isn't open again", 16, 50) {
+                    boxes().singleOrNull()?.config?.get(SemanticsProperties.ToggleableState) == ToggleableState.Off
+                }
+                rule.mainClock.advanceTimeBy(3000)
+            }
+        }
+    }
+
+    private fun boxes() = rule.onAllNodesWithContentDescription("Complete $OUTLINE").fetchSemanticsNodes()
 
     private fun finishLast(round: Int) {
         step("round $round: the task never appeared") {
@@ -53,13 +80,13 @@ class ClearDayTest : AppTest() {
     }
 
     /** Moves the clock on frame by frame until [check] holds. The pause lets the database answer. */
-    private fun step(failure: String, check: () -> Boolean) {
+    private fun step(failure: String, frame: Long = 48, pause: Long = 20, check: () -> Boolean) {
         repeat(150) {
-            rule.mainClock.advanceTimeBy(48)
+            rule.mainClock.advanceTimeBy(frame)
             if (check()) return
-            Thread.sleep(20)
+            Thread.sleep(pause)
         }
-        save(picture(), "fail-clear-day")
+        save(picture(), "fail-finishing")
         throw AssertionError(failure)
     }
 
@@ -76,5 +103,6 @@ class ClearDayTest : AppTest() {
 
     private companion object {
         const val LAST = "Pick up the parcel"
+        const val OUTLINE = "Send the project outline"
     }
 }

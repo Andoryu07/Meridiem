@@ -49,7 +49,7 @@ jobs:
       matrix:
         include:
           - { test: screens, script: "device-tests.sh ScreensTest" }
-          - { test: finishing, script: "device-tests.sh FinishAnimationTest ClearDayTest" }
+          - { test: finishing, script: "device-tests.sh FinishAnimationTest FinishInAppTest" }
           - { test: reminders, script: "device-tests.sh ReminderTest" }
           - { test: widgets, script: "device-tests.sh WidgetTest" }
           - { test: release, script: release-smoke.sh }
